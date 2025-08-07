@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 function RevealPlayer({ audioSrc, timestamps }) {
   const audioRef = useRef(null);
-  const [currentWordIndex, setCurrentWordIndex] = useState(-1);
+  const [currentSentence, setCurrentSentence] = useState(null);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -10,44 +10,36 @@ function RevealPlayer({ audioSrc, timestamps }) {
 
     const onTimeUpdate = () => {
       const currentTime = audio.currentTime;
-      let index = timestamps.findIndex(
-        (ts, i) =>
-          currentTime >= ts.start &&
-          (i === timestamps.length - 1 || currentTime < timestamps[i + 1].start)
+
+      const current = timestamps.find(
+        (ts) => currentTime >= ts.start && currentTime < ts.end
       );
-      setCurrentWordIndex(index);
+
+      setCurrentSentence(current);
     };
 
     audio.addEventListener("timeupdate", onTimeUpdate);
-
-    return () => {
-      audio.removeEventListener("timeupdate", onTimeUpdate);
-    };
+    return () => audio.removeEventListener("timeupdate", onTimeUpdate);
   }, [timestamps]);
 
   return (
-    <div>
-      {/* Show animated words */}
-      <div style={{ fontSize: "2rem", margin: "20px 0" }}>
-        {timestamps.map((ts, index) => (
-          <span
-            key={index}
-            style={{
-              color: index === currentWordIndex ? "red" : "black",
-              marginRight: "5px",
-              transition: "color 0.3s ease",
-            }}
-          >
-            {ts.word}
-          </span>
-        ))}
-      </div>
+    <div style={{ padding: "2rem", fontFamily: "sans-serif" }}>
+      <h1>PPT + Voiceover Sync</h1>
 
-      {/* Audio playback */}
-      <audio controls ref={audioRef}>
-        <source src={audioSrc} type="audio/mpeg" />
-        Your browser does not support the audio element.
-      </audio>
+      <audio ref={audioRef} controls src={audioSrc} style={{ marginBottom: "2rem" }} />
+
+      {currentSentence && (
+        <div
+          style={{
+            fontSize: "1.8rem",
+            fontWeight: "bold",
+            color: "red",
+            transition: "opacity 0.3s ease",
+          }}
+        >
+          {currentSentence.text}
+        </div>
+      )}
     </div>
   );
 }

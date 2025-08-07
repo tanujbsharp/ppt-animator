@@ -1,5 +1,7 @@
 import fs from "fs";
 import OpenAI from "openai";
+import dotenv from "dotenv";
+dotenv.config();
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -13,24 +15,17 @@ export async function generateSyncData(audioPath) {
   const response = await openai.audio.transcriptions.create({
     file: fs.createReadStream(audioPath),
     model: "whisper-1",
-    response_format: "verbose_json", // REQUIRED for timestamps
-    timestamp_granularities: ["word"], // Get per-word timing
+    response_format: "verbose_json", // REQUIRED
+    timestamp_granularities: ["segment"],
   });
 
-  let words = [];
-  if (response.words && response.words.length > 0) {
-    words = response.words;
-  } else if (response.segments) {
-    words = response.segments.flatMap(seg => seg.words || []);
+  if (!response.segments || response.segments.length === 0) {
+    throw new Error("No segments returned from Whisper");
   }
 
-  if (!words || words.length === 0) {
-    throw new Error("No words detected in transcription");
-  }
-
-  return words.map(w => ({
-    word: w.word,
-    start: w.start,
-    end: w.end,
+  return response.segments.map((seg) => ({
+    text: seg.text.trim(),
+    start: seg.start,
+    end: seg.end,
   }));
 }
